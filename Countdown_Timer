@@ -1,0 +1,39 @@
+import time
+import math
+from datetime import datetime
+from plyer import notification
+
+TITLE = ("Happy New Year!")
+MESSAGE = ("Happy New Year 2027")
+TARGET_TIME = datetime(2027,1,1,0,0,0)
+
+def send_notification():
+    notification.notify(
+        title = TITLE,
+        message = MESSAGE,
+        timeout = 10
+    )
+
+if __name__ == "__main__": #"Only run the code below if this specific Python file was launched directly by the user (or at startup). If another script imported this file, do nothing."
+    print(f"Waiting until {TARGET_TIME}")
+    while True:
+        remaining = (TARGET_TIME - datetime.now()).total_seconds()
+        if remaining <= 0:
+            break
+
+        secs_left = math.ceil(remaining)
+        days,rem = divmod(secs_left, 86400)
+        hours, rem = divmod(rem, 3600)
+        minutes, seconds = divmod(rem, 60)
+
+        if days > 0:
+            countdown = f"{days}d {hours:02d}:{minutes:02d}:{seconds:02d}"
+        else:
+            countdown = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+        print(f"\rTime remaining: {countdown} ", end ="", flush=True)
+        time.sleep(min(remaining,1))
+
+    send_notification()
+    print(f"\rTime remaining: 00:00:00 \n{MESSAGE}", flush=True)
+    time.sleep(10)
