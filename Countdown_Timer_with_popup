@@ -1,0 +1,120 @@
+import math
+import tkinter as tk
+from datetime import datetime
+from plyer import notification
+
+TITLE = "Happy New Year!"
+MESSAGE = "Happy New Year 2028"
+TARGET_TIME = datetime(2028, 1, 1, 0, 0, 0)
+
+
+def send_notification():
+    notification.notify(
+        title=TITLE,
+        message=MESSAGE,
+        timeout=10,
+    )
+
+
+root = tk.Tk()
+root.title("Count Down to New Year")
+root.overrideredirect(True)        # Borderless, popup-card style
+root.attributes("-topmost", True)  # Float above normal windows
+root.configure(bg="#1e1e2e", highlightthickness=1, highlightbackground="#3b3b5c")
+
+# Header with title and close button
+header = tk.Frame(root, bg="#1e1e2e")
+header.pack(fill="x", padx=12, pady=(8, 0))
+
+title_label = tk.Label(
+    header,
+    text="Count Down to New Year",
+    font=("Segoe UI", 9),
+    fg="#a6adc8",
+    bg="#1e1e2e",
+)
+title_label.pack(side="left")
+
+close_btn = tk.Label(
+    header,
+    text="✕",
+    font=("Segoe UI", 9, "bold"),
+    fg="#a6adc8",
+    bg="#1e1e2e",
+    cursor="hand2",
+)
+close_btn.pack(side="right", padx=(16, 0))
+close_btn.bind("<Button-1>", lambda e: root.destroy())
+
+# Countdown readout
+time_label = tk.Label(
+    root,
+    text="00:00:00",
+    font=("Consolas", 22, "bold"),
+    fg="#f9e2af",
+    bg="#1e1e2e",
+)
+time_label.pack(padx=16, pady=(2, 12))
+
+# Allow dragging the card anywhere on screen
+drag = {"x": 0, "y": 0}
+
+
+def start_move(event):
+    drag["x"] = event.x
+    drag["y"] = event.y
+
+
+def do_move(event):
+    x = root.winfo_x() + (event.x - drag["x"])
+    y = root.winfo_y() + (event.y - drag["y"])
+    root.geometry(f"+{x}+{y}")
+
+
+for widget in (root, header, title_label, time_label):
+    widget.bind("<Button-1>", start_move)
+    widget.bind("<B1-Motion>", do_move)
+
+# Place near the bottom-right corner (like a Windows toast notification)
+root.update_idletasks()
+x = root.winfo_screenwidth() - root.winfo_width() - 20
+y = root.winfo_screenheight() - root.winfo_height() - 60  # Change to 20 for top-right
+root.geometry(f"+{x}+{y}")
+
+notified = False
+
+
+def update_countdown():
+    global notified
+    remaining = (TARGET_TIME - datetime.now()).total_seconds()
+
+    if remaining <= 0:
+        title_label.config(text=TITLE, fg="#a6e3a1")
+        time_label.config(text=MESSAGE, font=("Consolas", 16, "bold"), fg="#a6e3a1")
+
+        # Keep the wider celebration text from clipping off the right screen edge
+        root.update_idletasks()
+        new_x = min(root.winfo_x(), root.winfo_screenwidth() - root.winfo_reqwidth() - 20)
+        root.geometry(f"+{new_x}+{root.winfo_y()}")
+
+        if not notified:
+            notified = True
+            send_notification()
+        return
+
+    secs_left = math.ceil(remaining)
+    days, rem = divmod(secs_left, 86400)
+    hours, rem = divmod(rem, 3600)
+    minutes, seconds = divmod(rem, 60)
+
+    if days > 0:
+        countdown = f"{days}d {hours:02d}:{minutes:02d}:{seconds:02d}"
+    else:
+        countdown = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+    time_label.config(text=countdown)
+    root.after(200, update_countdown)
+
+
+update_countdown()
+root.mainloop()
